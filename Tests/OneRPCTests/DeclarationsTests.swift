@@ -42,7 +42,8 @@ struct DeclarationsTests {
         Fault("expected ']' to end dictionary type", file: "A.swift", line: 1, column: 31)
       ])
     #expect(
-      found.hidden.method && found.hidden.errorBody && found.hidden.holder && found.hidden.names)
+      found.hidden.mayBeMethod && found.hidden.mayBeErrorBody && found.hidden.mayBeHolder
+        && found.hidden.mayBeAnyName)
   }
 
   @Test func aPropertyWithAGetterIsComputedWhateverObserverStandsBesideIt() {

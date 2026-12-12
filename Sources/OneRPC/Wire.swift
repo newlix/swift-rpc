@@ -145,7 +145,7 @@ func schema(sources: [(file: String, text: String)], notUTF8: [String], schemaFo
   }
   var walk = Walk(
     methodNames: Set(declaredMethods.map(\.name)), refusedNames: refusedNames,
-    anyNameMayBeHidden: hidden.names)
+    anyNameMayBeHidden: hidden.mayBeAnyName)
   var firsts: [StructDeclaration] = []
   for declared in structs where walk.declared[declared.name] == nil {
     walk.declared[declared.name] = declared
@@ -160,8 +160,8 @@ func schema(sources: [(file: String, text: String)], notUTF8: [String], schemaFo
     }
   }
   if declaredMethods.isEmpty {
-    hidden.holder = true
-    if !hidden.method {
+    hidden.mayBeHolder = true
+    if !hidden.mayBeMethod {
       walk.faults.append(
         Fault(
           "no method is declared under \(schemaFolder); a method is written enum Name: SignedIn { struct Input { … }; struct Output { … } }, or SignedOut, or Get with an Output alone"
@@ -200,14 +200,14 @@ func schema(sources: [(file: String, text: String)], notUTF8: [String], schemaFo
     declared.inherited != ["Error"]
       && declared.inherited.contains { $0 == "Error" || $0.hasSuffix(".Error") }
   }
-  if errors.isEmpty, !hidden.errorBody, !isErrorWrittenAnotherWay {
+  if errors.isEmpty, !hidden.mayBeErrorBody, !isErrorWrittenAnotherWay {
     walk.faults.append(
       Fault(
         "no error body is declared under \(schemaFolder); declare the one schema struct written : Error, which a response of another status than 200 holds: struct ErrorBody: Error { var code: String }"
       ))
   }
   for unreached in firsts where !walk.seen.contains(unreached.name) {
-    if unreached.inherited.isEmpty, !hidden.holder {
+    if unreached.inherited.isEmpty, !hidden.mayBeHolder {
       walk.refuse(
         "\(unreached.name) is declared and no method reaches it; hold it in a field of a method's Input or Output, or take it out",
         file: unreached.file, line: unreached.line)

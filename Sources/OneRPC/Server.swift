@@ -63,8 +63,7 @@ func serverText(
   var out = header(schemaFolder: schemaFolder)
   out += """
 
-    import Foundation
-    import \(apiModule)
+    \(["Foundation", apiModule].sorted().map { "import \($0)" }.joined(separator: "\n"))
 
 
     """

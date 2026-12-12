@@ -27,19 +27,20 @@ indirect enum JSON {
     }
   }
 
-  func indented(_ level: Int = 0) -> String {
+  func indented(level: Int = 0) -> String {
     let pad = String(repeating: "  ", count: level + 1)
     let close = String(repeating: "  ", count: level)
     switch self {
     case .string, .integer, .double, .bool: return compact
     case .list(let items):
       if items.isEmpty { return "[]" }
-      return "[\n" + items.map { pad + $0.indented(level + 1) }.joined(separator: ",\n") + "\n"
+      return "[\n" + items.map { pad + $0.indented(level: level + 1) }.joined(separator: ",\n")
+        + "\n"
         + close + "]"
     case .object(let fields):
       if fields.isEmpty { return "{}" }
       let lines = fields.sorted { $0.key < $1.key }.map {
-        "\(pad)\"\($0.key)\": \($0.value.indented(level + 1))"
+        "\(pad)\"\($0.key)\": \($0.value.indented(level: level + 1))"
       }
       return "{\n" + lines.joined(separator: ",\n") + "\n" + close + "}"
     }
@@ -59,33 +60,33 @@ struct WireFixture {
   /// Swift's Date, a Double of seconds since 2001, gives this back as 71269749819.99994 milliseconds.
   static let underItsMillisecond: Int64 = 71_269_749_820
 
-  static func sampleTime(_ n: Int) -> Int64 {
-    (1_796_977_049 + Int64(n) * 7919) * 1000 + 1 + Int64(n % 999)
+  static func sampleTime(_ count: Int) -> Int64 {
+    (1_796_977_049 + Int64(count) * 7919) * 1000 + 1 + Int64(count % 999)
   }
 
-  func sample(_ type: FieldType, path: String, count n: inout Int) throws -> JSON {
+  func sample(_ type: FieldType, path: String, count: inout Int) throws -> JSON {
     switch type {
     case .time:
-      n += 1
-      return .integer(Self.sampleTime(n))
-    case .value(let value): return try sample(value, path: path, count: &n)
+      count += 1
+      return .integer(Self.sampleTime(count))
+    case .value(let value): return try sample(value, path: path, count: &count)
     }
   }
 
-  private func sample(_ type: Wire, path: String, count n: inout Int) throws -> JSON {
-    n += 1
+  private func sample(_ type: Wire, path: String, count: inout Int) throws -> JSON {
+    count += 1
     switch type {
     case .string: return .string(path)
     case .bool: return .bool(true)
-    case .int, .int64: return .integer(1 << 53 + 1 + 2 * Int64(n))
-    case .double: return .double(Double(n) + 1.0 / 3)
-    case .list(let inner): return .list([try sample(inner, path: path + "[0]", count: &n)])
-    case .optional(let inner): return try sample(inner, path: path, count: &n)
+    case .int, .int64: return .integer(1 << 53 + 1 + 2 * Int64(count))
+    case .double: return .double(Double(count) + 1.0 / 3)
+    case .list(let inner): return .list([try sample(inner, path: path + "[0]", count: &count)])
+    case .optional(let inner): return try sample(inner, path: path, count: &count)
     case .structure(let name):
       var fields: [String: JSON] = [:]
       for field in try structure(named: name).fields {
         fields[field.jsonName] = try sample(
-          field.type, path: path + "." + field.jsonName, count: &n)
+          field.type, path: path + "." + field.jsonName, count: &count)
       }
       return .object(fields)
     }
@@ -97,8 +98,8 @@ struct WireFixture {
   }
 
   func sample(of structure: Structure) throws -> JSON {
-    var n = 0
-    return try sample(.structure(structure.name), path: structure.name, count: &n)
+    var count = 0
+    return try sample(.structure(structure.name), path: structure.name, count: &count)
   }
 
   var fixture: String {
@@ -188,9 +189,9 @@ struct WireFixture {
     var out = Self.header
     out += #"""
 
+      import App
       import Foundation
       import Testing
-      import App
 
       /// Every wire type decodes its sample, as in \#(Self.fixtureFile), and
       /// encodes back to the same JSON: the names and types are the schema's. The import

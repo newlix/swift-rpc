@@ -109,20 +109,21 @@ struct Declarations {
 /// What a declaration refused as a whole, or a file that is not read, may be: the schema is then not said to
 /// lack it.
 struct Hidden {
-  var method = false
-  var errorBody = false
+  var mayBeMethod = false
+  var mayBeErrorBody = false
   /// What holds fields, and so reaches structs.
-  var holder = false
+  var mayBeHolder = false
   /// A declaration of any name.
-  var names = false
+  var mayBeAnyName = false
 
-  static let everything = Hidden(method: true, errorBody: true, holder: true, names: true)
+  static let everything = Hidden(
+    mayBeMethod: true, mayBeErrorBody: true, mayBeHolder: true, mayBeAnyName: true)
 
   mutating func formUnion(_ other: Hidden) {
-    method = method || other.method
-    errorBody = errorBody || other.errorBody
-    holder = holder || other.holder
-    names = names || other.names
+    mayBeMethod = mayBeMethod || other.mayBeMethod
+    mayBeErrorBody = mayBeErrorBody || other.mayBeErrorBody
+    mayBeHolder = mayBeHolder || other.mayBeHolder
+    mayBeAnyName = mayBeAnyName || other.mayBeAnyName
   }
 }
 
@@ -222,15 +223,15 @@ private struct Reader {
     _ kind: String, named name: String, _ inherited: [String], at node: some SyntaxProtocol
   ) {
     found.refusedNames.insert(name)
-    found.hidden.holder = true
+    found.hidden.mayBeHolder = true
     let after = inherited.joined(separator: ", ")
     if hasMarker(inherited) {
-      found.hidden.method = true
+      found.hidden.mayBeMethod = true
       fault(
         "\(name) is \(kind) written : \(after); a method is an enum, \(Marker.written(for: name))",
         at: node)
     } else if inherited.contains("Error") {
-      found.hidden.errorBody = true
+      found.hidden.mayBeErrorBody = true
       fault(
         "\(name) is \(kind) written : \(after); the schema's error body is a struct, struct \(name): Error { var code: String }",
         at: node)
@@ -272,9 +273,9 @@ private struct Reader {
     _ name: String, _ inherited: [String], inside owner: String, at node: some SyntaxProtocol
   ) {
     found.refusedNames.insert(name)
-    found.hidden.holder = true
-    found.hidden.method = found.hidden.method || hasMarker(inherited)
-    found.hidden.errorBody = found.hidden.errorBody || inherited.contains("Error")
+    found.hidden.mayBeHolder = true
+    found.hidden.mayBeMethod = found.hidden.mayBeMethod || hasMarker(inherited)
+    found.hidden.mayBeErrorBody = found.hidden.mayBeErrorBody || inherited.contains("Error")
     fault("\(name) is declared inside \(owner); declare it at the top level", at: node)
   }
 
@@ -296,13 +297,13 @@ private struct Reader {
     guard hasMarker(inherited) else {
       found.refusedNames.insert(name)
       if inherited == ["Error"] {
-        found.hidden.errorBody = true
+        found.hidden.mayBeErrorBody = true
         fault(
           "\(name) is an enum written : Error; the schema's error body is a struct, struct \(name): Error { var code: String }",
           line: line)
       } else if structs.contains(where: { ["Input", "Output"].contains($0.name.text) }) {
-        found.hidden.method = true
-        found.hidden.holder = true
+        found.hidden.mayBeMethod = true
+        found.hidden.mayBeHolder = true
         fault(whoCalls, line: line)
       } else {
         fault(

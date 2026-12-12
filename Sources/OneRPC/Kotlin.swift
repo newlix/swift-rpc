@@ -97,14 +97,15 @@ func kotlinText(_ schema: Schema, package: String, pathPrefix: String, schemaFol
     out += kotlinTimeSerializer
   }
   for structure in schema.shared {
-    out += declaration(of: structure, named: structure.name, indent: "", empty: emptyStructures)
+    out += declaration(
+      of: structure, named: structure.name, indent: "", emptyStructures: emptyStructures)
     out += "\n"
   }
   for method in methods where !method.structures.isEmpty {
     let declarations = method.structures.map {
       declaration(
         of: $0, named: String($0.name.dropFirst(method.name.count + 1)), indent: "  ",
-        empty: emptyStructures)
+        emptyStructures: emptyStructures)
     }
     out += "object \(method.name) {\n" + declarations.joined(separator: "\n") + "}\n\n"
   }
@@ -226,7 +227,7 @@ func kotlinText(_ schema: Schema, package: String, pathPrefix: String, schemaFol
 }
 
 private func declaration(
-  of structure: Structure, named name: String, indent: String, empty: Set<String>
+  of structure: Structure, named name: String, indent: String, emptyStructures: Set<String>
 ) -> String {
   if structure.fields.isEmpty {
     return "\(indent)@Serializable data object \(name)\n"
@@ -235,7 +236,7 @@ private func declaration(
   for field in structure.fields {
     let serializer = field.type == .time ? "@Serializable(with = ApiTimeSerializer::class) " : ""
     let type = kotlinType(field.type)
-    let initial = kotlinDefault(field.type, emptyStructures: empty)
+    let initial = kotlinDefault(field.type, emptyStructures: emptyStructures)
     let name = kotlinName(field.name)
     out +=
       "\(indent)    @SerialName(\"\(field.jsonName)\") \(serializer)val \(name): \(type) = \(initial),\n"

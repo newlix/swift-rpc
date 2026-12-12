@@ -357,7 +357,10 @@ the others and are printed last, with the seconds the Mac measured:
   whose first line is `// <path>.swift`, `Package.swift` with its dependency pointed at this checkout, and the commands
   block, run as it is written. It passes when `swift run generate` wrote the files and the package's one test
   passed. The package stays in `.build/readme/` with its build products;
-- kotlin: `./gradlew test` in `integration/kotlin`, the same wire tests and client tests.
+- kotlin: `scripts/kotlin-lint.sh lint`, then `./gradlew test` in `integration/kotlin`, the same wire tests and
+  client tests. The lint is ktfmt's check of the layout of the Kotlin written by hand
+  (`scripts/kotlin-lint.sh format` rewrites it) and detekt with `integration/kotlin/detekt.yml` on that and on the
+  generated Kotlin; it fetches its jars once, into `~/.cache/onerpc-gate`.
 
 It exits non-zero unless each ran and passed. The Mac's steps are NOT RUN for a Mac ssh does not reach and for one
 with no `swift`, each with that reason.

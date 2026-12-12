@@ -125,12 +125,12 @@ func checked(_ config: Config) throws(Refusal) -> CheckedConfig {
           "server.folder",
           "server.folder \"\(server.folder)\" is swiftFolder, which the apps compile; write the folder of a server's module that imports \(server.apiModule)"
         )
-      } else if isInside(serverParts, swiftParts) {
+      } else if isFolder(serverParts, inside: swiftParts) {
         refuse(
           "server.folder",
           "server.folder \"\(server.folder)\" is inside swiftFolder \"\(config.swiftFolder)\", which the apps compile with its subfolders; write the folder of a server's module that imports \(server.apiModule)"
         )
-      } else if isInside(swiftParts, serverParts) {
+      } else if isFolder(swiftParts, inside: serverParts) {
         refuse(
           "swiftFolder",
           "swiftFolder \"\(config.swiftFolder)\" is inside server.folder \"\(server.folder)\", whose module would compile \(apiFileName) a second time; write the folder of the module \(server.apiModule), which the server and the apps compile"
@@ -154,7 +154,7 @@ func checked(_ config: Config) throws(Refusal) -> CheckedConfig {
   }
   let schemaParts = parts(of: config.schemaFolder)
   for (name, folder, compiledBy) in swiftFolders where refused["schemaFolder"] == nil {
-    if isInside(parts(of: folder), schemaParts) {
+    if isFolder(parts(of: folder), inside: schemaParts) {
       refuse(
         name,
         "\(name) \"\(folder)\" is inside schemaFolder \"\(config.schemaFolder)\", where its file would be read as schema; write a folder \(compiledBy)"
@@ -221,7 +221,7 @@ private func parts(of path: String) -> [String] {
 
 /// Whether the folder of the first parts is the folder of the second or under it. A folder of .. alone holds root,
 /// and all that leaves root by no more .. than it has.
-private func isInside(_ folder: [String], _ outer: [String]) -> Bool {
+private func isFolder(_ folder: [String], inside outer: [String]) -> Bool {
   outer.allSatisfy { $0 == ".." }
     ? folder.prefix { $0 == ".." }.count <= outer.count
     : folder.starts(with: outer)

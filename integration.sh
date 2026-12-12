@@ -197,6 +197,9 @@ fi
 began=$SECONDS
 if ! command -v java >/dev/null; then
   result kotlin not-run "no java here"
+elif ! "$root/scripts/kotlin-lint.sh" lint >"$work/kotlin-lint.out" 2>&1; then
+  cat "$work/kotlin-lint.out"
+  result kotlin failed "scripts/kotlin-lint.sh lint reports integration/kotlin: ktfmt its layout, which scripts/kotlin-lint.sh format rewrites, or detekt a rule of integration/kotlin/detekt.yml"
 elif ! { mkdir "$work/kotlin" && copy integration/kotlin | tar -C "$work/kotlin" -xf -; }; then
   result kotlin failed "integration/kotlin could not be copied"
 else

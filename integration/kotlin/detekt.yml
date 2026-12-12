@@ -1,0 +1,73 @@
+# detekt 1.23.8 for integration/kotlin, run by scripts/kotlin-lint.sh on top of detekt's default rules
+# (--build-upon-default-config): each rule below is turned on or off against that default, with its reason.
+# A generated file (first line "// Code generated ... DO NOT EDIT.": Api.generated.kt, ApiWireTest.kt) is checked
+# as the files written by hand are, but for the rules that name it under excludes.
+exceptions:
+  SwallowedException:
+    active: true
+    # the default also lets `catch (_: E)` pass
+    allowedExceptionNameRegex: 'ignore.*|expected.*'
+  TooGenericExceptionCaught:
+    active: true
+    exceptionNames: ['Error', 'Exception', 'Throwable']
+    excludes: ['**/test/**']
+  ThrowingExceptionsWithoutMessageOrCause:
+    active: false # no source asks for it
+potential-bugs:
+  ExitOutsideMain:
+    active: true
+  DoubleMutabilityForCollection:
+    active: false # no source asks for it
+naming:
+  FunctionNaming:
+    active: true
+    # a test's name may hold underscores; a method the schema names for a word Kotlin reserves (Is) has its client
+    # function between backticks, and that name is the schema's
+    excludes: ['**/test/**', '**/*.generated.kt']
+  ObjectPropertyNaming:
+    active: true
+    # the default lets a camelCase const pass
+    constantPattern: '[A-Z][_A-Z0-9]*'
+complexity:
+  TooManyFunctions:
+    active: false # a threshold
+  LongParameterList:
+    active: false # a threshold
+style:
+  BracesOnIfStatements:
+    active: true
+    singleLine: 'consistent'
+    multiLine: 'always'
+  ForbiddenMethodCall:
+    active: true
+    methods:
+      - reason: 'a library does not write to standard output'
+        value: 'kotlin.io.print'
+      - reason: 'a library does not write to standard output'
+        value: 'kotlin.io.println'
+  OptionalUnit:
+    active: true
+  UntilInsteadOfRangeTo:
+    active: true
+  UnusedImports:
+    active: true
+  WildcardImport:
+    active: true
+    # the default lets java.util.* pass
+    excludeImports: []
+  ReturnCount:
+    active: false # a threshold
+  MagicNumber:
+    active: false # HTTP statuses and unit factors, and no source asks that each number be named
+  MaxLineLength:
+    # 100 columns, ktfmt's width under --kotlinlang-style, for what ktfmt cannot break. Not a generated file: its
+    # lines hold the schema's names and a sample's values, of any length, and the generator breaks no line by
+    # width as ktfmt does
+    active: true
+    maxLineLength: 100
+    excludeCommentStatements: false
+    excludes: ['**/*.generated.kt', '**/ApiWireTest.kt']
+  FunctionOnlyReturningConstant:
+    active: false # no source asks for it
+  UseOrEmpty:
+    active: false # no source asks for it

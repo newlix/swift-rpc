@@ -78,7 +78,7 @@ private func faults(of value: JSON, path: String, seen: inout [String: String]) 
   }
 }
 
-private func shape(of type: FieldType, empty: Set<String>) throws -> String {
+private func shape(of type: FieldType, emptyStructures: Set<String>) throws -> String {
   var wrappers: [String] = []
   var leaf: Wire
   switch type {
@@ -107,7 +107,7 @@ private func shape(of type: FieldType, empty: Set<String>) throws -> String {
     case .int: "int"
     case .int64: "int64"
     case .double: "double"
-    case .structure(let name): empty.contains(name) ? "empty struct" : "struct"
+    case .structure(let name): emptyStructures.contains(name) ? "empty struct" : "struct"
     case .list, .optional: nil
     }
   return outside + (try #require(leafShape, "a wrapper is no leaf"))
@@ -194,23 +194,23 @@ struct IntegrationTests {
   @Test func aNumbersSampleIsOneALossyReaderWouldChange() throws {
     let wire = WireFixture(structures: [])
     for after in 0..<50 {
-      var n = after
-      let int64 = try wire.sample(.value(.int64), path: "x", count: &n)
+      var count = after
+      let int64 = try wire.sample(.value(.int64), path: "x", count: &count)
       guard case .integer(let whole) = int64 else {
         Issue.record("an Int64's sample after \(after) is \(int64.compact), and it is an integer")
         return
       }
       #expect(Int64(Double(whole)) != whole, "the Int64 sample \(whole) survives a Double")
-      n = after
-      let milliseconds = try wire.sample(.time, path: "x", count: &n)
+      count = after
+      let milliseconds = try wire.sample(.time, path: "x", count: &count)
       guard case .integer(let time) = milliseconds else {
         Issue.record(
           "a time's sample after \(after) is \(milliseconds.compact), and it is an integer")
         return
       }
       #expect(time % 1000 != 0, "the time sample \(time) is on a whole second")
-      n = after
-      let double = try wire.sample(.value(.double), path: "x", count: &n)
+      count = after
+      let double = try wire.sample(.value(.double), path: "x", count: &count)
       guard case .double(let fraction) = double else {
         Issue.record("a Double's sample after \(after) is \(double.compact), and it is a double")
         return
@@ -225,7 +225,7 @@ struct IntegrationTests {
     let wire = try fixture()
     let empty = Set(wire.structures.filter(\.fields.isEmpty).map(\.name))
     let held = Set(
-      try wire.structures.flatMap(\.fields).map { try shape(of: $0.type, empty: empty) })
+      try wire.structures.flatMap(\.fields).map { try shape(of: $0.type, emptyStructures: empty) })
     let leaves = [
       "String", "Bool", "Int", "Int64", "Double", "Date", "Note", "Extra", "Int8", "Int16", "Int32",
       "UInt", "UInt64",
@@ -243,7 +243,7 @@ struct IntegrationTests {
           continue
         }
         taken.append(type)
-        let wanted = try shape(of: probed.type, empty: empty)
+        let wanted = try shape(of: probed.type, emptyStructures: empty)
         #expect(
           held.contains(wanted),
           "generate takes a field of type \(type), and no integration type holds a \(wanted)")
@@ -468,7 +468,7 @@ struct IntegrationTests {
     ("server_tests", "integration/swift/Tests/ServerTests/APIServerTests.swift", "\n  @Test"),
     (
       "kotlin_client_tests", "integration/kotlin/src/test/kotlin/app/api/ApiClientTest.kt",
-      "\n  @Test\n"
+      "\n    @Test\n"
     ),
   ])
   func integrationShCountsTheTestsOfEachFileWrittenByHand(

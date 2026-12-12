@@ -55,7 +55,7 @@ struct ConfigTests {
   ])
   func anEmptyValueIsRefusedWithWhatToWrite(name: String, write: String) {
     #expect(throws: Refusal("\(name) is \"\"; write \(write)")) {
-      _ = try checked(with(name, ""))
+      _ = try checked(try config(setting: name, to: ""))
     }
   }
 
@@ -79,7 +79,7 @@ struct ConfigTests {
     name: String, folder: String, write: String
   ) {
     #expect(throws: Refusal("\(name) \"\(folder)\" does not end in /; write \(write)")) {
-      _ = try checked(with(name, folder))
+      _ = try checked(try config(setting: name, to: folder))
     }
   }
 
@@ -162,8 +162,13 @@ struct ConfigTests {
   }
 }
 
+/// The name given to config(setting:to:) is no value of a Config.
+private struct NoSuchValue: Error {
+  let name: String
+}
+
 /// A Config with a server and a Kotlin file, and one of its values, named as a refusal names it, set.
-private func with(_ name: String, _ value: String) -> Config {
+private func config(setting name: String, to value: String) throws(NoSuchValue) -> Config {
   var config = config()
   config.server = Server(folder: "Sources/Server/", apiModule: "API")
   switch name {
@@ -173,7 +178,7 @@ private func with(_ name: String, _ value: String) -> Config {
   case "server.apiModule": config.server?.apiModule = value
   case "kotlin.sourceRoot": config.kotlin?.sourceRoot = value
   case "kotlin.package": config.kotlin?.package = value
-  default: preconditionFailure("\(name) is no value of a Config")
+  default: throw NoSuchValue(name: name)
   }
   return config
 }

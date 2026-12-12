@@ -489,19 +489,19 @@ extension API.WhoAmI.Output {
     }
 }
 
-private extension KeyedDecodingContainer {
+extension KeyedDecodingContainer {
     /// A time as the server writes it, the milliseconds since 1970; a missing
     /// or null key is no time.
-    func time(forKey key: Key) throws -> Date? {
+    fileprivate func time(forKey key: Key) throws -> Date? {
         guard let milliseconds = try decodeIfPresent(Int64.self, forKey: key) else { return nil }
         return Date(timeIntervalSince1970: Double(milliseconds) / 1000)
     }
 }
 
-private extension KeyedEncodingContainer {
+extension KeyedEncodingContainer {
     /// A time to its nearest millisecond; no time writes no key, and a time
     /// that is no number of milliseconds (infinite, not a number) is refused.
-    mutating func encode(time: Date?, forKey key: Key) throws {
+    fileprivate mutating func encode(time: Date?, forKey key: Key) throws {
         guard let time else { return }
         guard let milliseconds = Int64(exactly: (time.timeIntervalSince1970 * 1000).rounded()) else {
             throw EncodingError.invalidValue(time, .init(codingPath: codingPath + [key], debugDescription: "\(time.timeIntervalSince1970) seconds since 1970 is no time the API holds"))
@@ -609,8 +609,8 @@ extension APITransport {
     }
 }
 
-private extension APITransport {
-    func answer<Output: Decodable & Sendable>(to request: APIRequest, of method: String) async throws(APICallError<Failure>) -> Output {
+extension APITransport {
+    fileprivate func answer<Output: Decodable & Sendable>(to request: APIRequest, of method: String) async throws(APICallError<Failure>) -> Output {
         let response: APIResponse
         do { response = try await send(request) } catch { throw .sendFailed(method: method, failure: error) }
         guard response.status == 200 else {
@@ -620,7 +620,7 @@ private extension APITransport {
         return try read(response, of: method)
     }
 
-    func read<Body: Decodable>(_ response: APIResponse, of method: String) throws(APICallError<Failure>) -> Body {
+    fileprivate func read<Body: Decodable>(_ response: APIResponse, of method: String) throws(APICallError<Failure>) -> Body {
         do {
             return try JSONDecoder().decode(Body.self, from: response.body)
         } catch {
@@ -628,7 +628,7 @@ private extension APITransport {
         }
     }
 
-    func body<Input: Encodable>(_ input: Input, of method: String) throws(APICallError<Failure>) -> Data {
+    fileprivate func body<Input: Encodable>(_ input: Input, of method: String) throws(APICallError<Failure>) -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         do {
